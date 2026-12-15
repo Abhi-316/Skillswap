@@ -1,0 +1,242 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SkillSwap - Skill Exchange</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f3f5fa;color:#20283a}
+header{background:#172554;color:white;padding:22px;text-align:center}
+header h1{margin:0 0 8px}
+.roll{text-align:right;padding:12px;background:white;font-weight:bold}
+main{max-width:1100px;margin:25px auto;padding:15px}
+.card{background:white;padding:18px;border-radius:12px;margin-bottom:16px;box-shadow:0 2px 10px #00000010}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
+button{border:0;padding:10px 15px;border-radius:7px;background:#2563eb;color:white;cursor:pointer;margin:4px}
+button:disabled{background:#999;cursor:not-allowed}
+input,select{padding:10px;border:1px solid #ccc;border-radius:7px;margin:5px;max-width:100%}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:15px}
+.hidden{display:none}
+.small{color:#64748b;font-size:14px}
+#message{background:#dcfce7;padding:12px;border-radius:8px;display:none;margin-bottom:15px}
+</style>
+</head>
+<body>
+<div class="roll">Roll Number: YOUR_ROLL_NUMBER</div>
+<header>
+<h1>SkillSwap</h1>
+<p>Learn Skills. Share Knowledge. Exchange Credits.</p>
+</header>
+
+<main>
+<div class="card">
+<label><b>Current Member:</b></label>
+<select id="member"></select>
+<h3>Wallet Balance: <span id="balance">10</span> Credits</h3>
+</div>
+
+<div id="message"></div>
+
+<nav>
+<button onclick="show('market')">Marketplace</button>
+<button onclick="show('wallet')">Credit Wallet</button>
+<button onclick="show('sessions')">My Sessions</button>
+<button onclick="show('mentor')">Mentor Desk</button>
+</nav>
+
+<section id="market">
+<div class="card">
+<h2>Skill Marketplace</h2>
+<input id="search" placeholder="Search skill or mentor" oninput="render()">
+<select id="category" onchange="render()">
+<option value="">All Categories</option>
+<option>Programming</option><option>Design</option>
+<option>Communication</option><option>Business</option>
+</select>
+<select id="level" onchange="render()">
+<option value="">All Levels</option>
+<option>Beginner</option><option>Intermediate</option><option>Advanced</option>
+</select>
+<select id="sort" onchange="render()">
+<option value="cost">Lowest Cost</option>
+<option value="rating">Highest Rating</option>
+</select>
+</div>
+<div id="offers" class="grid"></div>
+</section>
+
+<section id="wallet" class="hidden">
+<div class="card">
+<h2>Credit Wallet</h2>
+<h3>Available Credits: <span id="walletBalance"></span></h3>
+<div id="ledger"></div>
+</div>
+</section>
+
+<section id="sessions" class="hidden">
+<div class="card">
+<h2>My Sessions</h2>
+<div id="mySessions"></div>
+</div>
+</section>
+
+<section id="mentor" class="hidden">
+<div class="card">
+<h2>Create Skill Offer</h2>
+<form id="offerForm">
+<input name="title" placeholder="Skill title" required>
+<select name="category" required>
+<option value="">Category</option>
+<option>Programming</option><option>Design</option>
+<option>Communication</option><option>Business</option>
+</select>
+<select name="level" required>
+<option>Beginner</option><option>Intermediate</option><option>Advanced</option>
+</select>
+<select name="duration">
+<option value="30">30 Minutes</option>
+<option value="60">60 Minutes</option>
+</select>
+<input name="cost" type="number" min="1" max="5" value="2" required>
+<label>Future Slot:</label>
+<input name="slot" type="datetime-local" required>
+<button type="submit">Create Offer</button>
+</form>
+</div>
+<div class="card">
+<h2>My Learner Bookings</h2>
+<div id="mentorBookings"></div>
+</div>
+</section>
+</main>
+
+<script>
+const members=[
+{id:1,name:"Abhinav"},{id:2,name:"Rohan"},
+{id:3,name:"Priya"},{id:4,name:"Aman"}
+];
+
+const initialOffers=[
+{ id:1,title:"Python Programming",mentor:2,category:"Programming",level:"Beginner",duration:30,cost:2,rating:4.5,slots:[]},
+{ id:2,title:"Web Development",mentor:3,category:"Programming",level:"Intermediate",duration:60,cost:3,rating:4.8,slots:[]},
+{ id:3,title:"Graphic Design",mentor:4,category:"Design",level:"Beginner",duration:30,cost:2,rating:4.2,slots:[]},
+{ id:4,title:"Public Speaking",mentor:2,category:"Communication",level:"Intermediate",duration:60,cost:3,rating:4.7,slots:[]},
+{ id:5,title:"Java Basics",mentor:3,category:"Programming",level:"Beginner",duration:30,cost:1,rating:4.4,slots:[]},
+{ id:6,title:"UI/UX Design",mentor:4,category:"Design",level:"Advanced",duration:60,cost:4,rating:4.9,slots:[]},
+{ id:7,title:"Business Strategy",mentor:1,category:"Business",level:"Intermediate",duration:60,cost:3,rating:4.5,slots:[]},
+{ id:8,title:"HTML and CSS",mentor:2,category:"Programming",level:"Beginner",duration:30,cost:1,rating:4.6,slots:[]},
+{ id:9,title:"JavaScript",mentor:3,category:"Programming",level:"Intermediate",duration:60,cost:3,rating:4.7,slots:[]},
+{ id:10,title:"Canva Design",mentor:4,category:"Design",level:"Beginner",duration:30,cost:2,rating:4.3,slots:[]},
+{ id:11,title:"Entrepreneurship",mentor:1,category:"Business",level:"Advanced",duration:60,cost:5,rating:4.9,slots:[]},
+{ id:12,title:"English Communication",mentor:2,category:"Communication",level:"Beginner",duration:30,cost:1,rating:4.5,slots:[]}
+];
+
+let db=JSON.parse(localStorage.getItem("skillswap_db")||"null")||{
+balances:{1:10,2:10,3:10,4:10},
+offers:initialOffers.map(o=>({...o,slots:[new Date(Date.now()+86400000).toISOString()]})),
+bookings:[],ledger:[],nextOffer:13
+};
+let current=1;
+
+function save(){localStorage.setItem("skillswap_db",JSON.stringify(db))}
+function name(id){return members.find(m=>m.id==id)?.name||"Member"}
+function msg(t){let e=document.getElementById("message");e.textContent=t;e.style.display="block";setTimeout(()=>e.style.display="none",3000)}
+function show(id){
+document.querySelectorAll("main section").forEach(s=>s.classList.add("hidden"));
+document.getElementById(id).classList.remove("hidden");
+render();
+}
+function addLedger(id,amount,type,description){
+db.ledger.push({id:Date.now()+Math.random(),member:id,amount,type,description,date:new Date().toISOString()});
+}
+function render(){
+document.getElementById("balance").textContent=db.balances[current];
+document.getElementById("walletBalance").textContent=db.balances[current];
+let q=document.getElementById("search").value.toLowerCase();
+let cat=document.getElementById("category").value;
+let lev=document.getElementById("level").value;
+let offers=db.offers.filter(o=>(o.title+" "+name(o.mentor)).toLowerCase().includes(q)&&(!cat||o.category===cat)&&(!lev||o.level===lev));
+offers.sort((a,b)=>document.getElementById("sort").value==="rating"?b.rating-a.rating:a.cost-b.cost);
+document.getElementById("offers").innerHTML=offers.map(o=>{
+let available=o.slots.filter(s=>new Date(s)>new Date()&&!db.bookings.some(b=>b.slot===s&&b.status==="Booked")).length;
+let own=o.mentor==current;
+return `<div class="card">
+<h3>${o.title}</h3><p>Mentor: ${name(o.mentor)}</p>
+<p>${o.category} | ${o.level}</p>
+<p>${o.duration} minutes | ${o.cost} credits</p>
+<p>Rating: ⭐ ${Number(o.rating).toFixed(1)}</p>
+<p>Open slots: ${available}</p>
+<select id="slot${o.id}">${o.slots.filter(s=>new Date(s)>new Date()&&!db.bookings.some(b=>b.slot===s&&b.status==="Booked")).map(s=>`<option value="${s}">${new Date(s).toLocaleString()}</option>`).join("")}</select>
+<button ${own||available===0?"disabled":""} onclick="book(${o.id})">${own?"Your Own Offer":available===0?"Fully Booked":"Book Session"}</button>
+</div>`;
+}).join("")||"<p>No offers found.</p>";
+
+document.getElementById("ledger").innerHTML=db.ledger.filter(x=>x.member==current).slice().reverse().map(x=>`<div class="card"><b>${x.type}</b><p>${x.description}</p><p>${x.amount>0?"+":""}${x.amount} credits</p></div>`).join("")||"No transactions yet.";
+
+let mine=db.bookings.filter(b=>b.learner==current);
+document.getElementById("mySessions").innerHTML=mine.map(b=>sessionCard(b,true)).join("")||"No sessions yet.";
+
+let mentor=db.bookings.filter(b=>b.mentor==current);
+document.getElementById("mentorBookings").innerHTML=mentor.map(b=>sessionCard(b,false)).join("")||"No learner bookings yet.";
+}
+function sessionCard(b,learner){
+let actions="";
+if(learner&&b.status==="Booked")actions=`<button onclick="cancel(${b.id})">Cancel Booking</button>`;
+if(!learner&&b.status==="Booked")actions=`<button onclick="complete(${b.id})">Mark Completed</button>`;
+if(learner&&b.status==="Completed"&&!b.rating)actions=`<select id="rate${b.id}"><option value="">Rate session</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select><button onclick="rate(${b.id})">Submit Rating</button>`;
+return `<div class="card"><h3>${b.title}</h3><p>Booking ID: ${b.id}</p><p>Mentor: ${name(b.mentor)}</p><p>Learner: ${name(b.learner)}</p><p>Time: ${new Date(b.slot).toLocaleString()}</p><p>Status: ${b.status}</p>${actions}</div>`;
+}
+function book(id){
+let o=db.offers.find(x=>x.id===id);
+let slot=document.getElementById("slot"+id).value;
+if(!slot)return msg("No available slot.");
+if(db.balances[current]<o.cost)return msg("Insufficient credits.");
+if(db.bookings.filter(b=>b.learner===current&&b.status==="Booked").length>=3)return msg("Maximum 3 active bookings.");
+if(db.bookings.some(b=>b.slot===slot&&b.status==="Booked"))return msg("Slot already booked.");
+if(db.bookings.some(b=>b.learner===current&&b.status==="Booked"&&new Date(b.slot).getTime()===new Date(slot).getTime()))return msg("You already have a session at this time.");
+let b={id:"SS-"+Math.random().toString(36).slice(2,10).toUpperCase(),offer:id,title:o.title,slot,learner:current,mentor:o.mentor,cost:o.cost,status:"Booked",rating:null};
+db.bookings.push(b);db.balances[current]-=o.cost;addLedger(current,-o.cost,"Booking","Booked "+o.title);save();render();msg("Session booked successfully! ID: "+b.id);
+}
+function cancel(id){
+let b=db.bookings.find(x=>x.id===id);
+if(!b||b.status!=="Booked")return;
+let hours=(new Date(b.slot)-new Date())/3600000;
+let refund=hours>=2?b.cost:Math.floor(b.cost/2);
+b.status="Cancelled";db.balances[current]+=refund;
+addLedger(current,refund,"Refund","Cancellation refund for "+b.title);
+save();render();msg("Booking cancelled. Refund: "+refund+" credits.");
+}
+function complete(id){
+let b=db.bookings.find(x=>x.id===id);
+if(!b||b.status!=="Booked")return;
+if(new Date(b.slot)>new Date())return msg("Cannot complete before session starts.");
+b.status="Completed";db.balances[b.mentor]+=b.cost;
+addLedger(b.mentor,b.cost,"Earning","Completed "+b.title);
+save();render();msg("Session completed. Mentor earned credits.");
+}
+function rate(id){
+let b=db.bookings.find(x=>x.id===id);
+let value=Number(document.getElementById("rate"+id).value);
+if(!value||value<1||value>5)return msg("Select a rating.");
+if(b.rating)return msg("Already rated.");
+b.rating=value;
+let o=db.offers.find(x=>x.id===b.offer);
+let ratings=db.bookings.filter(x=>x.offer===o.id&&x.rating).map(x=>x.rating);
+o.rating=ratings.reduce((a,v)=>a+v,0)/ratings.length;
+save();render();msg("Rating submitted!");
+}
+document.getElementById("offerForm").addEventListener("submit",e=>{
+e.preventDefault();
+let f=new FormData(e.target),slot=f.get("slot"),date=new Date(slot);
+if(!slot||date<=new Date()||date>Date.now()+7*86400000)return msg("Choose a future slot within 7 days.");
+let o={id:db.nextOffer++,title:f.get("title"),category:f.get("category"),level:f.get("level"),duration:Number(f.get("duration")),cost:Number(f.get("cost")),rating:0,mentor:current,slots:[date.toISOString()]};
+db.offers.push(o);save();e.target.reset();render();msg("Your skill offer is created!");
+});
+document.getElementById("member").innerHTML=members.map(m=>`<option value="${m.id}">${m.name}</option>`).join("");
+document.getElementById("member").addEventListener("change",e=>{current=Number(e.target.value);render()});
+render();
+</script>
+</body>
+</html>
